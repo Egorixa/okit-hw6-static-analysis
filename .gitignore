@@ -1,0 +1,8 @@
+__pycache__/
+.pytest_cache/
+.hypothesis/
+.idea/
+.venv/
+reports/
+server/accounts.*
+.DS_Store

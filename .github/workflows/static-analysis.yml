@@ -1,0 +1,76 @@
+name: static-analysis
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  analysis:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Получение кода
+        uses: actions/checkout@v4
+
+      - name: Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Java 17 для сервера системных тестов
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Установка зависимостей проекта и анализаторов
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: 1. black
+        run: ci/run_check.sh 1_black black --check --diff src
+
+      - name: 2. flake8
+        run: ci/run_check.sh 2_flake8 flake8 src --extend-ignore=CCR001
+
+      - name: 3. flake8-cognitive-complexity
+        run: ci/run_check.sh 3_cognitive flake8 src --select=CCR001 --max-cognitive-complexity=7
+
+      - name: 4. pyrefly
+        run: ci/run_check.sh 4_pyrefly pyrefly check
+
+      - name: 5. vulture
+        run: ci/run_check.sh 5_vulture vulture src vulture_whitelist.py
+
+      - name: 6. bandit
+        run: ci/run_check.sh 6_bandit bandit -r src
+
+      - name: Запуск сервера для системных тестов
+        run: ci/start_server.sh
+
+      - name: 7. pytest
+        env:
+          SERVER_URL: http://localhost:7000
+        run: ci/run_check.sh 7_pytest python -m pytest -v
+
+      - name: Формирование отчёта
+        if: always()
+        run: |
+          python ci/make_report.py
+          cat reports/static-analysis-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Загрузка отчёта в artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: static-analysis-report
+          path: |
+            reports/static-analysis-report.md
+            reports/logs/
