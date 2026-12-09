@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Запуск одной проверки: ci/run_check.sh <id> <команда...>
-# Вывод идёт в консоль и в reports/logs/<id>.log, код возврата сохраняется в <id>.meta.
 set -uo pipefail
 
 id="$1"

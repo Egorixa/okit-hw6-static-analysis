@@ -1,5 +1,3 @@
-"""Сборка markdown-отчёта из reports/logs/*.log и *.meta."""
-
 import os
 import sys
 from datetime import datetime, timezone

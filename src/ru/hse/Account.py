@@ -87,7 +87,6 @@ class Account:
             return response
         if response.code in ERROR_RESPONSES:
             return ERROR_RESPONSES[response.code]
-        # SUCCEED и NO_MONEY несут в теле баланс
         if isinstance(response.body, float):
             return OperationResponse(response.code, response.body)
         return OperationResponse(OperationResponse.INCORRECT_RESPONSE, response)
